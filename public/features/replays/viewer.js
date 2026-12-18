@@ -1,3 +1,4 @@
+import {mountReview} from './review.js';
 export function createReplayViewer(parent,data,{selectedSlot,players=[]}={}) {
   parent.replaceChildren();
   const make=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
@@ -69,5 +70,6 @@ export function createReplayViewer(parent,data,{selectedSlot,players=[]}={}) {
   layers.addEventListener('click',()=>{showWorld=!showWorld;layers.setAttribute('aria-pressed',String(showWorld));layers.textContent=showWorld?'Ocultar creeps, torres e wards':'Mostrar creeps, torres e wards';draw();});
   terrain.onload=()=>{terrainReady=true;draw();};terrain.onerror=()=>{note.textContent+=' A imagem do terreno não carregou; os marcadores continuam disponíveis.';};terrain.src='/dota-map-740.webp';
   parent.append(title,note,controls,canvas,info,resourcePanel,legend,jumps);draw();
-  return {seek,destroy(){if(timer)clearInterval(timer);terrain.onload=null;terrain.onerror=null;}};
+  const disposeReview=mountReview(parent,data,selectedSlot,players,()=>Number(slider.value),()=>{if(timer){clearInterval(timer);timer=null;play.textContent="Reproduzir";}},t=>{slider.value=t;draw();});
+  return {seek,destroy(){disposeReview?.();if(timer)clearInterval(timer);terrain.onload=null;terrain.onerror=null;}};
 }

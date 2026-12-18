@@ -1,3 +1,4 @@
+import {askLocal} from './features/coaching/local-review.mjs';
 import {assets} from './config/assets.mjs';
 import {loadSettings,system} from './config/settings.mjs';
 import {createLogger} from './shared/logger.mjs';
@@ -55,6 +56,17 @@ export function createApp(service = createService(), settings=loadSettings()) {
         res.writeHead(200, { ...headers, 'Content-Type': type }); res.end(data); return;
       }
       if (req.method === 'GET' && url.pathname === '/api/health') return json({ ok: true, system:system.name, version:system.version, mode:settings.mode, analysis_engine:'deterministic', analysis_available:true, gemini_configured:false });
+      if(req.method==='POST' && url.pathname==='/api/review-local'){
+        actionName='review-local';
+        if(settings.production || process.env.VERCEL==='1' ||
+           !['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress) ||
+           req.headers.origin!==expectedOrigin) throw new AppError('Recurso exclusivo do estúdio local.',403);
+        const input=await body(req);
+        if(analysesInProgress) throw new AppError('Aguarde a análise atual terminar.',429);
+        analysesInProgress++;
+        try{return json(await askLocal(input));}
+        finally{analysesInProgress--;}
+      }
       if (req.method === 'POST' && url.pathname === '/api/gemini/check') {
         await body(req);
         const bucket = `${req.socket.remoteAddress}:openai-check`;
